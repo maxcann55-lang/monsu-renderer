@@ -1,0 +1,52 @@
+# ---------------------------------------------------------------- outputs
+Statements/
+_manifest.json
+*.pdf
+
+# Generated / intermediate spreadsheets
+*.before-*
+* (populated).ods
+
+# ------------------------------------------------------------ dev scratch
+_tmp/
+_backup/
+pending/
+Filezz/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.bak
+*.zip
+
+# ------------------------------------------------------------ runtime junk
+*.log
+*_out.txt
+build_output.txt
+cleanup_log.txt
+ct.txt
+d2.txt
+datafiles.txt
+out.txt
+out2.txt
+gen_out.txt
+m_out.txt
+mukuru_out.txt
+
+# ---------------------------------------------------------------- tooling
+.venv/
+venv/
+.env
+.vscode/
+.idea/
+
+# ------------------------------------------- private: never publish to a repo
+# Local machine state, personal documents and imported chat history must not
+# leave this PC. They are not needed to build or run the renderer.
+.cloud-attachments/
+Documents/
+cv_studio/
+config.json
+status.txt
+t.txt
+zipout.txt
+

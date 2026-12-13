@@ -1,0 +1,50 @@
+name: Build renderer image
+
+# Builds the renderer container on GitHub's servers, so no local Docker
+# (and no Docker Desktop virtualization) is needed on the operator's PC.
+# Pushes to GitHub Container Registry: ghcr.io/<owner>/monsu-renderer:latest
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - "requirements.txt"
+      - "backend_api/**"
+      - "*.py"
+      - "Templates/**"
+      - "Data/**"
+      - ".github/workflows/renderer-image.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/monsu-renderer:latest
+            ghcr.io/${{ github.repository_owner }}/monsu-renderer:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,70 @@
+name: Batch generation runner
+
+# Drains the hosted generation_jobs queue on GitHub's machines, so the admin
+# "Statement generator" works while the operator's PC is switched off.
+#
+# The Vercel app dispatches this workflow right after a job is queued
+# (workflow_dispatch). The schedule is a safety net for queues created while
+# the dispatch call failed (for example, a rotated token).
+#
+# One run drains every QUEUED row and exits. Claims, leases, uploads and safe
+# logs are reused from backend_api.render_agent.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+concurrency:
+  group: batch-generation
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  drain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build renderer image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: monsu-renderer:batch
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Drain queue
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_STORAGE_BUCKET: ${{ secrets.SUPABASE_STORAGE_BUCKET }}
+          MONSU_SERVICE_SECRET: ${{ secrets.MONSU_SERVICE_SECRET }}
+          MONSU_SERVICE_ID: monsu-web
+          MONSU_GENERATION_ENABLED: "1"
+          MONSU_EMAIL_OUTBOX_ENABLED: "0"
+          MONSU_AGENT_WORKER_ID: renderer-actions
+          MONSU_GENERATION_LEASE_SECONDS: "3600"
+          MONSU_GENERATION_MAX_SECONDS: "19800"
+        run: |
+          docker run --rm \
+            -e SUPABASE_URL \
+            -e SUPABASE_SERVICE_ROLE_KEY \
+            -e SUPABASE_STORAGE_BUCKET \
+            -e MONSU_SERVICE_SECRET \
+            -e MONSU_SERVICE_ID \
+            -e MONSU_GENERATION_ENABLED \
+            -e MONSU_EMAIL_OUTBOX_ENABLED \
+            -e MONSU_AGENT_WORKER_ID \
+            -e MONSU_GENERATION_LEASE_SECONDS \
+            -e MONSU_GENERATION_MAX_SECONDS \
+            monsu-renderer:batch \
+            python -m backend_api.generation_batch

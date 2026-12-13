@@ -1,0 +1,555 @@
+{
+  "plans": {
+    "Templates/V1/ABSA POA New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:J48"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/ABSA POP New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:H62"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/ABSA Statement New.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:I36",
+        "A39:I78",
+        "A81:I118",
+        "A122:I160",
+        "A164:I202",
+        "A206:I247",
+        "A251:I287",
+        "A291:I328",
+        "A331:I370",
+        "A373:I411",
+        "A415:I454",
+        "A458:I493",
+        "A497:I533",
+        "A537:I574",
+        "A578:I617"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/Capitec Instant Payment Notification.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:I66"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/Capitec POP New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:J61"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/Capitec Personal New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.88,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:J54",
+        "A56:J109",
+        "A110:J172",
+        "A173:J237",
+        "A238:J293",
+        "A294:J357",
+        "A358:J422",
+        "A424:J483",
+        "A484:J545",
+        "A546:J609",
+        "A610:J671"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/FNB Test NewTbl.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 842.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:L61",
+        "A62:L128"
+      ],
+      "scale": null,
+      "width": 595.0
+    },
+    "Templates/V1/GoTyme Statement New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 631.5,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:I50",
+        "A54:I101",
+        "A104:I151",
+        "A155:I201",
+        "A206:I251",
+        "A255:I302",
+        "A305:I352",
+        "A357:I403",
+        "A407:I454",
+        "A459:I505",
+        "A509:I556",
+        "A559:I607",
+        "A610:I657",
+        "A661:I704",
+        "A708:I757"
+      ],
+      "scale": null,
+      "width": 438.75
+    },
+    "Templates/V1/Matric Certificate.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 792.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "custom",
+      "ranges": [
+        "A1:L63"
+      ],
+      "scale": null,
+      "width": 612.0
+    },
+    "Templates/V1/Nedbank POA New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:I47"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/Nedbank Tax Cert Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:H50",
+        "A52:H100"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/Nedbank Test NewTbl.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 842.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:J52",
+        "A53:I113"
+      ],
+      "scale": null,
+      "width": 595.0
+    },
+    "Templates/V1/PAYSLIP V2.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:H21"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/SARS Tax Number.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 792.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:I47"
+      ],
+      "scale": null,
+      "width": 612.0
+    },
+    "Templates/V1/SICKNOTE V1 New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:G38"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/SICKNOTE V2 New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:I31"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/SICKNOTE V3.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:I29"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/SICKNOTE V4.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:I30"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/STANDARDBANK MYMO New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:H64",
+        "A65:H105"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V1/STANDARDBANK POA New Table.ods": {
+      "breaks": [],
+      "center": true,
+      "height": 841.89,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0,
+      "margin_right": 0.0,
+      "margin_top": 0.0,
+      "paper": "A4",
+      "ranges": [
+        "A1:J47"
+      ],
+      "scale": null,
+      "width": 595.28
+    },
+    "Templates/V2/Nedbank Test NewTbl v2.ods": {
+      "width": 595.0,
+      "height": 842.0,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:J50",
+        "A53:J110",
+        "A112:I163"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V2/Capitec Personal New Table v2.ods": {
+      "width": 595.28,
+      "height": 841.88,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:J54",
+        "A56:J109",
+        "A110:J172",
+        "A173:J235"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V2/ABSA Statement New v2.ods": {
+      "width": 595.28,
+      "height": 841.89,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:I36",
+        "A38:I78",
+        "A80:I117",
+        "A118:I152"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V2/FNB Test NewTbl v2.ods": {
+      "width": 595.0,
+      "height": 842.0,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:L61",
+        "A62:L116",
+        "A118:L184"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V2/GoTyme Statement New Table v2.ods": {
+      "width": 438.75,
+      "height": 631.5,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:I49",
+        "A57:I104",
+        "A109:I153"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V2/Mukuru New Table v2.ods": {
+      "width": 595.28,
+      "height": 841.89,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:F45",
+        "A48:F81",
+        "A84:F115"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V3/ABSA Statement New v3.ods": {
+      "width": 595.28,
+      "height": 841.89,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:I36",
+        "A39:I78",
+        "A80:I117",
+        "A120:I157",
+        "A160:I197",
+        "A203:I240",
+        "A243:I282"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V3/Mukuru New Table v3.ods": {
+      "width": 595.28,
+      "height": 841.89,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:F45",
+        "A48:F81",
+        "A84:F136",
+        "A139:F172",
+        "A175:F223"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V3/Capitec Personal New Table v3.ods": {
+      "width": 595.28,
+      "height": 841.88,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:J54",
+        "A56:J108",
+        "A111:J172",
+        "A174:J235",
+        "A237:J298",
+        "A300:J362",
+        "A364:J426",
+        "A428:J490"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V3/GoTyme Statement New Table v3.ods": {
+      "width": 438.75,
+      "height": 631.5,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:I49",
+        "A57:I104",
+        "A110:I152",
+        "A158:I201",
+        "A205:I248",
+        "A251:I295",
+        "A298:I342"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    },
+    "Templates/V3/FNB Test NewTbl v3.ods": {
+      "width": 595.0,
+      "height": 842.0,
+      "scale": null,
+      "breaks": [],
+      "ranges": [
+        "A1:L60",
+        "A63:L114",
+        "A118:L169",
+        "A173:L224",
+        "A227:L278",
+        "A281:L332",
+        "A335:L400"
+      ],
+      "center": true,
+      "paper": "A4",
+      "margin_top": 0.0,
+      "margin_right": 0.0,
+      "margin_bottom": 0.0,
+      "margin_left": 0.0
+    }
+  },
+  "version": 1
+}

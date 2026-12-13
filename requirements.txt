@@ -1,0 +1,17 @@
+# Runtime dependencies for Monsu AI.
+#
+# LibreOffice is also required for PDF export. It is not a Python package;
+# install it separately (https://www.libreoffice.org/) and either accept the
+# default install path or point MONSU_SOFFICE at the soffice(.com) binary.
+
+odfpy==1.4.1
+openpyxl==3.1.5
+PyMuPDF==1.26.7
+Pillow==12.1.0
+
+# Private backend API (loopback only)
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+
+# Development / tests
+pytest==8.3.2

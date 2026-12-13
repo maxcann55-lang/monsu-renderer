@@ -1,0 +1,172 @@
+[
+  {
+    "filename": "FNB Test NewTbl.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\FNB Test NewTbl.ods",
+    "bank": "FNB",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "Capitec Personal New Table.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\Capitec Personal New Table.ods",
+    "bank": "Capitec",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "Nedbank Test NewTbl.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\Nedbank Test NewTbl.ods",
+    "bank": "Nedbank",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "ABSA POA New Table.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\ABSA POA New Table.ods",
+    "bank": "ABSA",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "GoTyme Statement New Table.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\GoTyme Statement New Table.ods",
+    "bank": "GoTyme",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "STANDARDBANK MYMO New Table.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\STANDARDBANK MYMO New Table.ods",
+    "bank": "StandardBank",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "Mukuru New Table.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\Mukuru New Table.ods",
+    "bank": "Mukuru",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "ABSA Statement New.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\ABSA Statement New.ods",
+    "bank": "ABSA",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "Capitec POP New Table.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\Capitec POP New Table.ods",
+    "bank": "Capitec",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "Capitec Instant Payment Notification.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\Capitec Instant Payment Notification.ods",
+    "bank": "Capitec",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "Nedbank POA New Table.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\Nedbank POA New Table.ods",
+    "bank": "Nedbank",
+    "type": "Statement",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "SICKNOTE V1 New Table.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\SICKNOTE V1 New Table.ods",
+    "bank": "Sicknote",
+    "type": "Sicknote",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "SICKNOTE V2 New Table.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\SICKNOTE V2 New Table.ods",
+    "bank": "Sicknote",
+    "type": "Sicknote",
+    "version": "v2",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "PAYSLIP V1.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\PAYSLIP V1.ods",
+    "bank": "Payslip",
+    "type": "Payslip",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "PAYSLIP V2.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\PAYSLIP V2.ods",
+    "bank": "Payslip",
+    "type": "Payslip",
+    "version": "v2",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "Matric Certificate.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\V1\\Matric Certificate.ods",
+    "bank": "Matric Certificate",
+    "type": "Certificate",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  },
+  {
+    "filename": "SARS Tax Number.ods",
+    "path": "C:\\Users\\Hq1\\Documents\\Monsu AI\\Templates\\V1\\SARS Tax Number.ods",
+    "bank": "SARS",
+    "type": "Tax Notice",
+    "version": "v1",
+    "logical_rows": 0,
+    "logical_cols": 0,
+    "slot_count": 0
+  }
+]

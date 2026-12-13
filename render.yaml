@@ -1,0 +1,49 @@
+# Render Blueprint — free web service that runs the statement renderer.
+#
+# Render builds the Dockerfile from this repo on its own infrastructure, so no
+# Docker and no container build is needed on the operator's PC.
+#
+# Use: Render dashboard -> New -> Blueprint -> pick this repo -> Apply.
+# When prompted, paste the shared secret (must equal CONTAINER_SERVICE_SECRET
+# in the Vercel project).
+services:
+  - type: web
+    name: monsu-renderer
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: MONSU_SERVICE_ID
+        value: monsu-web
+      - key: MONSU_SERVICE_SECRET
+        sync: false
+      - key: MONSU_ROOT
+        value: /app
+      - key: MONSU_DATA
+        value: /app/Data
+      - key: MONSU_TEMPLATES
+        value: /app/Templates
+      - key: MONSU_OUT
+        value: /app/Statements
+      # Cloud generation queue (drains generation_jobs with no PC online).
+      - key: MONSU_GENERATION_ENABLED
+        value: "1"
+      - key: MONSU_GENERATION_LEASE_SECONDS
+        value: "3600"
+      - key: MONSU_GENERATION_POLL_SECONDS
+        value: "10"
+      - key: MONSU_AGENT_WORKER_ID
+        value: renderer-cloud
+      - key: MONSU_EMAIL_OUTBOX_ENABLED
+        value: "0"
+      - key: MONSU_BACKEND_URL
+        value: http://127.0.0.1:8080
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: monsu-pdfs
