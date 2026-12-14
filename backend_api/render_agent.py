@@ -102,7 +102,7 @@ GENERATION_FAILED = "GENERATION_FAILED"
 GENERATION_UPLOAD_FAILED = "GENERATION_UPLOAD_FAILED"
 GENERATION_REPORT_FAILED = "GENERATION_REPORT_FAILED"
 GENERATION_PUBLISH_FAILED = "GENERATION_PUBLISH_FAILED"
-MAX_GENERATION_FILE_BYTES = 20 * 1024 * 1024
+MAX_GENERATION_FILE_BYTES = 40 * 1024 * 1024
 GENERATION_JOB_PATTERN = re.compile(r"^GEN-[A-Za-z0-9-]{10,80}$")
 
 SAFE_MESSAGES: dict[str, str] = {
@@ -1148,6 +1148,67 @@ class RenderAgent:
             except Exception as exc:  # noqa: BLE001 - the next renewal can recover
                 LOGGER.warning("generation lease renewal failed: %s", _safe_code(exc))
 
+    @staticmethod
+    def _data_object_prefix(key: str) -> str:
+        """Mirror the browser upload prefix in src/lib/generation.ts."""
+        slug = re.sub(r"[^a-z0-9]+", "-", key.lower()).strip("-")[:60] or "file"
+        digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:8]
+        return f"generation-data/{slug}-{digest}"
+
+    def _stage_uploaded_data(self, key: str | None) -> bool:
+        """Replace a bundled guiding file with an admin upload, when one exists."""
+        if not key:
+            return False
+        from backend_api import generation_runner
+
+        prefix = self._data_object_prefix(key)
+        body = _json_bytes({"prefix": prefix, "search": "", "limit": 20, "offset": 0})
+        list_url = (
+            f"{self.settings.storage_url}/object/list/"
+            f"{urllib.parse.quote(self.settings.storage_bucket, safe='')}"
+        )
+        payload = self._request(
+            "POST", list_url, self._supabase_headers("POST", body), body
+        )
+        if not isinstance(payload, list):
+            return False
+        entry = next(
+            (
+                item
+                for item in payload
+                if isinstance(item, dict)
+                and str(item.get("name") or "").startswith("data")
+            ),
+            None,
+        )
+        if entry is None:
+            return False
+
+        name = str(entry.get("name") or "")
+        object_path = f"{prefix}/{name}"
+        download_url = (
+            f"{self.settings.storage_url}/object/"
+            f"{urllib.parse.quote(self.settings.storage_bucket, safe='')}/"
+            f"{urllib.parse.quote(object_path, safe='/')}"
+        )
+        data = self._request(
+            "GET",
+            download_url,
+            self._supabase_headers("GET", None),
+            None,
+            timeout=FILE_TIMEOUT_SECONDS,
+            expect_json=False,
+        )
+        if not data:
+            return False
+        if len(data) > MAX_GENERATION_FILE_BYTES:
+            raise AgentError(GENERATION_UPLOAD_FAILED)
+
+        destination = Path(generation_runner.DATA) / key
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
+        return True
+
     def _upload_generation_outputs(
         self, job_id: str, outputs: list[Mapping[str, Any]]
     ) -> list[dict[str, Any]]:
@@ -1262,6 +1323,13 @@ class RenderAgent:
         terminal = False
         try:
             from backend_api import generation_runner
+
+            try:
+                # Admin uploads win over the files baked into the image.
+                self._stage_uploaded_data(job.data_key)
+                self._stage_uploaded_data(job.pdf_key)
+            except Exception as exc:  # noqa: BLE001 - fall back to bundled files
+                LOGGER.warning("guiding data staging failed: %s", _safe_code(exc))
 
             result = generation_runner.run_generation(
                 data_key=job.data_key,
