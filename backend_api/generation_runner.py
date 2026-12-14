@@ -130,6 +130,100 @@ def detect_bank(name: str | None) -> str | None:
     return None
 
 
+_PROMPT_SYNONYMS = {
+    "standard bank": "STANDARDBANK",
+    "standardbank": "STANDARDBANK",
+    "mymo": "STANDARDBANK",
+    "capitec bank": "CAPITEC",
+    "absa bank": "ABSA",
+    "fnb bank": "FNB",
+    "first national": "FNB",
+    "sick note": "SICKNOTE",
+}
+
+_NO_PDF_PHRASES = (
+    "no pdf",
+    "without pdf",
+    "skip pdf",
+    "no optional pdf",
+    "drop the pdf",
+    "remove the pdf",
+)
+
+
+def _prompt_template(text: str) -> str | None:
+    """Return an explicit template entry named in the prompt, if any."""
+    for entry in TEMPLATE_ORDER:
+        stem = Path(entry).stem.lower()
+        if len(stem) >= 4 and stem in text:
+            return entry
+    return None
+
+
+def _prompt_bank(text: str) -> str | None:
+    """Return the bank token named in the prompt, if any."""
+    for phrase, bank in sorted(_PROMPT_SYNONYMS.items(), key=lambda item: len(item[0]), reverse=True):
+        if phrase in text:
+            return bank
+    for bank in sorted(BANKS, key=len, reverse=True):
+        filename = BANKS[bank][0]
+        stem = Path(filename).stem.lower()
+        if filename.lower() in text or (len(stem) >= 4 and stem in text) or bank.lower() in text:
+            return bank
+    return None
+
+
+def apply_prompt(
+    prompt: str | None,
+    data_key: str,
+    template_key: str,
+    pdf_key: str | None = None,
+) -> tuple[str, str, str | None, list[str]]:
+    """Map a natural-language instruction onto the runner's existing knobs.
+
+    The cloud runner has no model call, so prompts are interpreted with a small,
+    deterministic vocabulary: bank/template names, "all templates" and "no PDF".
+    Anything else is ignored rather than guessed, and every applied change is
+    reported back in the job log and summary.
+    """
+    if not prompt:
+        return data_key, template_key, pdf_key, []
+
+    text = prompt.lower()
+    notes: list[str] = []
+
+    if any(phrase in text for phrase in ("all templates", "everything", "bulk run", "every template")):
+        if template_key != ALL_TEMPLATES:
+            template_key = ALL_TEMPLATES
+            notes.append(f"template → {ALL_TEMPLATES}")
+    else:
+        entry = _prompt_template(text)
+        bank = _prompt_bank(text) if entry is None else bank_for_template(entry)
+        if entry is not None and template_key != entry:
+            template_key = entry
+            notes.append(f"template → {Path(entry).stem}")
+        if bank is not None:
+            data, _populated, wired = BANKS[bank]
+            family_label = BANK_FAMILY.get(bank, bank)
+            if entry is None:
+                # Family labels let the runner pick V1/V2/V3 per row; narrower
+                # tokens (POA/statement/payslip/...) pin their wired template.
+                chosen = family_label if _KIND_KEY.get(family_label) == bank else wired
+                if template_key != chosen:
+                    template_key = chosen
+                    notes.append(f"template → {Path(chosen).stem}")
+            if data_key != data:
+                data_key = data
+                notes.append(f"data → {data}")
+
+    if any(phrase in text for phrase in _NO_PDF_PHRASES):
+        if pdf_key:
+            pdf_key = None
+            notes.append("optional PDF removed")
+
+    return data_key, template_key, pdf_key, notes
+
+
 def bank_for_template(template: str | None) -> str | None:
     if not template:
         return None

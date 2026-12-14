@@ -492,6 +492,7 @@ class _GenerationInput:
     data_key: str
     template_key: str
     pdf_key: str | None
+    prompt: str | None = None
 
 
 class RenderAgent:
@@ -1096,7 +1097,13 @@ class RenderAgent:
             or not template_key
         ):
             raise AgentError(GENERATION_INVALID)
-        return _GenerationInput(hosted_id, data_key, template_key, pdf_key)
+        summary = _first(row, "summary")
+        prompt = None
+        if isinstance(summary, Mapping):
+            raw = summary.get("naturalLanguagePrompt")
+            if isinstance(raw, str) and raw.strip():
+                prompt = raw.strip()[:2000]
+        return _GenerationInput(hosted_id, data_key, template_key, pdf_key, prompt)
 
     def _generation_log(self, job_id: str, level: str, message: Any) -> None:
         body = _json_bytes({
@@ -1172,14 +1179,16 @@ class RenderAgent:
         )
         if not isinstance(payload, list):
             return False
+        expected = f"data{Path(key).suffix.lower()}"
+        entries = [
+            item
+            for item in payload
+            if isinstance(item, dict)
+            and str(item.get("name") or "").startswith("data")
+        ]
         entry = next(
-            (
-                item
-                for item in payload
-                if isinstance(item, dict)
-                and str(item.get("name") or "").startswith("data")
-            ),
-            None,
+            (item for item in entries if str(item.get("name") or "") == expected),
+            entries[0] if entries else None,
         )
         if entry is None:
             return False
@@ -1261,9 +1270,13 @@ class RenderAgent:
         return manifest
 
     def _report_generation_success(
-        self, job_id: str, summary: dict[str, Any], manifest: list[dict[str, Any]]
+        self,
+        job_id: str,
+        summary: dict[str, Any],
+        manifest: list[dict[str, Any]],
+        resolved_keys: Mapping[str, Any] | None = None,
     ) -> None:
-        body = _json_bytes({
+        body: dict[str, Any] = {
             "status": SUCCEEDED,
             "error_code": None,
             "summary": summary,
@@ -1271,12 +1284,17 @@ class RenderAgent:
             "lease_expires_at": None,
             "completed_at": _utc_stamp(),
             "updated_at": _utc_stamp(),
-        })
+        }
+        if resolved_keys:
+            body["data_key"] = resolved_keys.get("data_key")
+            body["template_key"] = resolved_keys.get("template_key")
+            body["pdf_key"] = resolved_keys.get("pdf_key")
+        encoded = _json_bytes(body)
         updated = self._request(
             "PATCH",
             f"{self.settings.rest_url}/generation_jobs?id=eq.{urllib.parse.quote(job_id, safe='')}",
-            self._supabase_headers("PATCH", body),
-            body,
+            self._supabase_headers("PATCH", encoded),
+            encoded,
         )
         if _first_row(updated) is None:
             raise AgentError(GENERATION_REPORT_FAILED)
@@ -1324,22 +1342,60 @@ class RenderAgent:
         try:
             from backend_api import generation_runner
 
+            data_key, template_key, pdf_key = job.data_key, job.template_key, job.pdf_key
+            prompt_notes: list[str] = []
+            if job.prompt:
+                try:
+                    data_key, template_key, pdf_key, prompt_notes = generation_runner.apply_prompt(
+                        job.prompt, data_key, template_key, pdf_key
+                    )
+                except Exception as exc:  # noqa: BLE001 - keep the original request
+                    LOGGER.warning("prompt interpretation failed: %s", _safe_code(exc))
+                if prompt_notes:
+                    for note in prompt_notes:
+                        self._generation_log(job.hosted_id, "info", f"Prompt applied: {note}")
+                else:
+                    self._generation_log(
+                        job.hosted_id,
+                        "info",
+                        "Prompt stored; no recognised runner change was requested.",
+                    )
+
             try:
                 # Admin uploads win over the files baked into the image.
-                self._stage_uploaded_data(job.data_key)
-                self._stage_uploaded_data(job.pdf_key)
+                if self._stage_uploaded_data(data_key):
+                    self._generation_log(
+                        job.hosted_id, "info", "Using admin-uploaded guiding data file"
+                    )
+                if self._stage_uploaded_data(pdf_key):
+                    self._generation_log(
+                        job.hosted_id, "info", "Using admin-uploaded optional PDF"
+                    )
             except Exception as exc:  # noqa: BLE001 - fall back to bundled files
                 LOGGER.warning("guiding data staging failed: %s", _safe_code(exc))
 
             result = generation_runner.run_generation(
-                data_key=job.data_key,
-                template_key=job.template_key,
-                pdf_key=job.pdf_key,
+                data_key=data_key,
+                template_key=template_key,
+                pdf_key=pdf_key,
                 log=lambda message: self._generation_log(job.hosted_id, "info", message),
                 export_pdfs=True,
             )
             manifest = self._upload_generation_outputs(job.hosted_id, result.outputs)
-            self._report_generation_success(job.hosted_id, dict(result.summary), manifest)
+            summary = dict(result.summary)
+            if job.prompt:
+                summary["naturalLanguagePrompt"] = job.prompt
+                summary["promptApplied"] = prompt_notes
+            self._report_generation_success(
+                job.hosted_id,
+                summary,
+                manifest,
+                {
+                    "data_key": data_key,
+                    "template_key": template_key,
+                    "pdf_key": pdf_key,
+                },
+            )
             terminal = True
             LOGGER.info("generation job %s succeeded", job.hosted_id)
         except _Shutdown:
