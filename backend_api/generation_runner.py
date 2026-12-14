@@ -176,7 +176,7 @@ def _prompt_bank(text: str) -> str | None:
 def apply_prompt(
     prompt: str | None,
     data_key: str,
-    template_key: str,
+    template_choice: str,
     pdf_key: str | None = None,
 ) -> tuple[str, str, str | None, list[str]]:
     """Map a natural-language instruction onto the runner's existing knobs.
@@ -187,31 +187,36 @@ def apply_prompt(
     reported back in the job log and summary.
     """
     if not prompt:
-        return data_key, template_key, pdf_key, []
+        return data_key, template_choice, pdf_key, []
 
     text = prompt.lower()
     notes: list[str] = []
 
     if any(phrase in text for phrase in ("all templates", "everything", "bulk run", "every template")):
-        if template_key != ALL_TEMPLATES:
-            template_key = ALL_TEMPLATES
+        if template_choice != ALL_TEMPLATES:
+            template_choice = ALL_TEMPLATES
             notes.append(f"template → {ALL_TEMPLATES}")
     else:
         entry = _prompt_template(text)
         bank = _prompt_bank(text) if entry is None else bank_for_template(entry)
-        if entry is not None and template_key != entry:
-            template_key = entry
-            notes.append(f"template → {Path(entry).stem}")
+        if entry is not None:
+            chosen = template_key(entry)
+            if template_choice != chosen:
+                template_choice = chosen
+                notes.append(f"template → {Path(entry).stem}")
         if bank is not None:
             data, _populated, wired = BANKS[bank]
             family_label = BANK_FAMILY.get(bank, bank)
             if entry is None:
                 # Family labels let the runner pick V1/V2/V3 per row; narrower
                 # tokens (POA/statement/payslip/...) pin their wired template.
-                chosen = family_label if _KIND_KEY.get(family_label) == bank else wired
-                if template_key != chosen:
-                    template_key = chosen
-                    notes.append(f"template → {Path(chosen).stem}")
+                if _KIND_KEY.get(family_label) == bank:
+                    chosen, label = family_label, family_label
+                else:
+                    chosen, label = template_key(wired), Path(wired).stem
+                if template_choice != chosen:
+                    template_choice = chosen
+                    notes.append(f"template → {label}")
             if data_key != data:
                 data_key = data
                 notes.append(f"data → {data}")
@@ -221,7 +226,7 @@ def apply_prompt(
             pdf_key = None
             notes.append("optional PDF removed")
 
-    return data_key, template_key, pdf_key, notes
+    return data_key, template_choice, pdf_key, notes
 
 
 def bank_for_template(template: str | None) -> str | None:
