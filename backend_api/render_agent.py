@@ -1218,6 +1218,43 @@ class RenderAgent:
         destination.write_bytes(data)
         return True
 
+    def _stage_pdf_layouts(self) -> bool:
+        """Download admin-managed PDF page ranges, when present."""
+        object_path = "generation-config/pdf_layouts.json"
+        download_url = (
+            f"{self.settings.storage_url}/object/"
+            f"{urllib.parse.quote(self.settings.storage_bucket, safe='')}/"
+            f"{urllib.parse.quote(object_path, safe='/')}"
+        )
+        try:
+            data = self._request(
+                "GET",
+                download_url,
+                self._supabase_headers("GET", None),
+                None,
+                timeout=FILE_TIMEOUT_SECONDS,
+                expect_json=False,
+            )
+        except HttpError as exc:
+            if exc.status in {400, 404}:
+                return False
+            raise
+        if not data or len(data) > 2_000_000:
+            return False
+        try:
+            parsed = json.loads(data.decode("utf-8"))
+        except Exception:
+            return False
+        plans = parsed.get("plans") if isinstance(parsed, dict) else None
+        if not isinstance(plans, dict) or not plans:
+            return False
+        destination = Path(__file__).resolve().parent.parent / "pdf_layouts.json"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(
+            (json.dumps({"version": 1, "plans": plans}, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        )
+        return True
+
     def _upload_generation_outputs(
         self, job_id: str, outputs: list[Mapping[str, Any]]
     ) -> list[dict[str, Any]]:
@@ -1370,6 +1407,10 @@ class RenderAgent:
                 if self._stage_uploaded_data(pdf_key):
                     self._generation_log(
                         job.hosted_id, "info", "Using admin-uploaded optional PDF"
+                    )
+                if self._stage_pdf_layouts():
+                    self._generation_log(
+                        job.hosted_id, "info", "Using admin-saved PDF page ranges"
                     )
             except Exception as exc:  # noqa: BLE001 - fall back to bundled files
                 LOGGER.warning("guiding data staging failed: %s", _safe_code(exc))
