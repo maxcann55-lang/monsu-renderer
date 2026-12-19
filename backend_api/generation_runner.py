@@ -472,14 +472,14 @@ def run_generation(
         rs.main()
         problems = generation_failures + list(getattr(rs, "LAST_FAILURES", []))
 
+        run_outputs = _output_files(since=started_at)
         exported = 0
         export_failures = 0
         if export_pdfs:
             import pdf_export
-            families = [BANK_FAMILY[bank]] if bank and bank in BANK_FAMILY else None
-            files = pdf_export.documents_for_families(families)
-            _log(log, f"Exporting {len(files)} PDF(s)")
-            results = pdf_export.export_batch(files)
+            ods_files = [str(OUT / item["relativePath"]) for item in run_outputs if item.get("kind") == "ods"]
+            _log(log, f"Exporting {len(ods_files)} PDF(s)")
+            results = pdf_export.export_batch(ods_files)
             exported = sum(1 for _ods, _pdf, error in results if not error)
             export_failures = len(results) - exported
             _log(log, f"PDF export complete: {exported} exported, {export_failures} failed")
