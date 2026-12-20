@@ -374,6 +374,32 @@ def _output_files(since: float | None = None) -> list[dict[str, str]]:
     return files
 
 
+def _document_names_from_populated(
+    rs_module, populated_files: list[str]
+) -> set[str]:
+    """Document basenames implied by the rows the generator actually wrote.
+
+    generate_transactions normalises each input row into a populated workbook.
+    Reading those workbooks with the renderer's own loader gives the exact set
+    of documents the current input permits; every other output is stale.
+    """
+    allowed: set[str] = set()
+    for data_file in populated_files:
+        path = DATA / data_file
+        if not path.is_file():
+            continue
+        try:
+            variables_rows = rs_module.load_variables(str(path))
+        except Exception:
+            continue
+        for variables in variables_rows:
+            try:
+                allowed.add(Path(rs_module.output_name(data_file, variables)).name)
+            except Exception:
+                continue
+    return allowed
+
+
 def run_generation(
     data_key: str | None,
     template_key: str | None,
@@ -465,14 +491,27 @@ def run_generation(
         live_bankspec.set_override(None)
 
     started_at = time.time()
+    populated_files = [BANKS[bank][1]] if bank in BANKS else []
+    if all_mode:
+        populated_files = [
+            populated for _data, populated, _template in BANKS.values()
+            if (DATA / populated).is_file()
+        ]
     try:
         _log(log, "Running generate_transactions")
         generation_failures = list(gt.main() or [])
+        allowed = _document_names_from_populated(rs, populated_files)
+        rs.ALLOWED_OUTPUTS = allowed
+        _log(log, f"Input file contains {len(allowed)} document(s); generating only those rows")
         _log(log, "Running render_statements")
         rs.main()
         problems = generation_failures + list(getattr(rs, "LAST_FAILURES", []))
 
-        run_outputs = _output_files(since=started_at)
+        allowed_stems = {Path(name).stem.casefold() for name in allowed}
+        run_outputs = [
+            item for item in _output_files(since=started_at)
+            if Path(item["name"]).stem.casefold() in allowed_stems
+        ]
         exported = 0
         export_failures = 0
         if export_pdfs:
@@ -484,7 +523,10 @@ def run_generation(
             export_failures = len(results) - exported
             _log(log, f"PDF export complete: {exported} exported, {export_failures} failed")
 
-        outputs = _output_files(since=started_at)
+        outputs = [
+            item for item in _output_files(since=started_at)
+            if Path(item["name"]).stem.casefold() in allowed_stems
+        ]
         ods_count = sum(1 for item in outputs if item["kind"] == "ods")
         if problems or export_failures:
             _log(log, f"Finished with {len(problems)} pipeline problem(s) and {export_failures} export failure(s)")
@@ -502,4 +544,5 @@ def run_generation(
         }
         return GenerationResult(bank=bank or "ALL", summary=summary, outputs=outputs)
     finally:
+        rs.ALLOWED_OUTPUTS = None
         live_bankspec.set_override(None)

@@ -2545,6 +2545,10 @@ jobs = [
 
 TEMPLATE_FILTER = None
 JOB_FILTER = None
+# Optional allowlist of document basenames derived from the actual input rows.
+# When set, a row that does not correspond to a real input entry is skipped so
+# stale sample data can never produce extra statements.
+ALLOWED_OUTPUTS = None
 # Populated by main(): the document-level failures of the last run.  main()
 # must not sys.exit() - the Tk UI runs it on a worker thread, where SystemExit
 # silently kills the thread and the window looks hung.  The CLI entry point
@@ -2578,6 +2582,13 @@ def main():
         default_tpl_path = (str(resolved_default) if resolved_default
                             else os.path.join(BASE, tpl))
         for v in load_variables(os.path.join(DATA, data_file)):
+            if ALLOWED_OUTPUTS is not None:
+                try:
+                    expected_name = os.path.basename(output_name(data_file, v))
+                except Exception:
+                    expected_name = ''
+                if expected_name not in ALLOWED_OUTPUTS:
+                    continue
             # A UI template selection pins every row to that layout; otherwise
             # use the layout the generator chose for this row.
             if bankspec.OVERRIDE:
