@@ -411,6 +411,28 @@ class Sheet:
             raise IndexError(f'row {logical} out of range')
         return hit
 
+    def row_y_offset(self, logical_row):
+        """Inches from the top of the sheet to a 1-based logical row."""
+        units = {'in': 1.0, 'mm': 1 / 25.4, 'cm': 1 / 2.54,
+                 'pt': 1 / 72.0, 'px': 1 / 96.0}
+        heights = {}
+        for style in self.auto_styles.findall(f'{ST}style'):
+            props = style.find(f'{ST}table-row-properties')
+            if props is None:
+                continue
+            match = re.match(r'^(-?\d+(?:\.\d+)?)(in|mm|cm|pt|px)$',
+                             (props.get(f'{ST}row-height') or '').strip())
+            if match:
+                heights[style.get(f'{ST}name')] = (
+                    float(match.group(1)) * units[match.group(2)])
+        target = max(0, int(logical_row) - 1)
+        y = 0.0
+        for row, pos, rep in self._row_spans()[0]:
+            if pos >= target:
+                break
+            y += heights.get(row.get(f'{T}style-name'), 0.178) * min(rep, target - pos)
+        return y
+
     # -- cells --------------------------------------------------------------
     def _cell_at(self, row, col):
         c = 0
@@ -1520,10 +1542,39 @@ def render_nedbank(data_file, tpl, v):
     n = int(float(v['n_transactions']))
     txns = read_txns(v, n)
 
-    # B3 & B57 duplicate the statement date elsewhere on the form; leave them
-    # blank in the generated statement.
-    sh.set_cell(2, 1, [''])
-    sh.set_cell(56, 1, [''])
+    stmt_date = str(v.get('statement_date') or v.get('Statement Date') or '').strip()
+    # Also stamp the ISO-style date frames used in this template (2026-07-21).
+    stmt_date_iso = str(v.get('statement_date_iso') or '').strip()
+    if not stmt_date_iso and stmt_date:
+        try:
+            d, m, y = stmt_date.split('/')
+            stmt_date_iso = f'{int(y):04d}-{int(m):02d}-{int(d):02d}'
+        except Exception:
+            stmt_date_iso = stmt_date
+
+    # Replace only known statement-date placeholders (not transaction dates).
+    # Templates carry the statement date as 2026-07-21 (ISO) in frames/cells on
+    # each page header; old code hardcoded 21/07/2026. Replace those specific
+    # values everywhere so all pages/variants update.
+    placeholder_dates = {'2026-07-21', '21/07/2026'}
+    for frame in sh.tbl.iter(f'{DR}frame'):
+        txt = sh._frame_plain_text(frame).strip()
+        if txt in placeholder_dates:
+            val = stmt_date_iso if re.match(r'^\d{4}-\d{2}-\d{2}$', txt) else stmt_date
+            sh._write_frame_paras(frame, [val or txt])
+
+    for r in range(sh._row_spans()[1]):
+        for c in range(0, 12):
+            try:
+                paras = sh.get_paras(r, c)
+            except Exception:
+                continue
+            if not paras:
+                continue
+            txt = ''.join(paras).strip()
+            if txt in placeholder_dates:
+                val = stmt_date_iso if re.match(r'^\d{4}-\d{2}-\d{2}$', txt) else stmt_date
+                sh.set_cell(r, c, [val or txt])
 
     addr_parts = [p.strip() for p in v['Address'].split(',') if p.strip()]
     lines = [v['Name']] + addr_parts
@@ -1533,7 +1584,7 @@ def render_nedbank(data_file, tpl, v):
 
     sh.set_cell(20, 0, [v['account_type']])
     sh.set_cell(20, 5, [acct])
-    sh.set_cell(21, 3, [v['statement_date']])
+    sh.set_cell(21, 3, [stmt_date])
     sh.set_cell(22, 3, [v['statement_period']])
     sh.set_cell(23, 3, [v['statement_frequency']])
 
@@ -1693,15 +1744,23 @@ def _r_amt(cents):
 
 
 def _set_para_text(p, text):
+    """Replace a paragraph's text without leaving any original text behind.
+
+    Template paragraphs often split their value over a leading ``text:s``
+    element whose *tail* holds the rest of the string.  Assigning only
+    ``span.text`` therefore leaves the old suffix visible (Capitec POP's
+    version line).  Drop all child elements and their tails before writing.
+    """
     spans = p.findall(f'{X}span')
-    if spans:
-        for s in spans[1:]:
-            p.remove(s)
-        if p.text:
-            p.text = ''
-        spans[0].text = text
-    else:
-        p.text = text
+    target = spans[0] if spans else p
+    for s in spans[1:]:
+        p.remove(s)
+    for child in list(target):
+        target.remove(child)
+    target.text = text
+    target.tail = None
+    if target is not p:
+        p.text = None
 
 
 def _fill_draw_labels(sh, row, col, values):
@@ -1927,6 +1986,25 @@ def _set_draw_para(sh, row, col, index, text):
             return
 
 
+def _set_frame_para(sh, row, col, frame_index, text, para_index=0):
+    """Set the paragraph of one specific text frame in a cell.
+
+    `_set_draw_para` addresses a paragraph index across frames and cannot target
+    a particular frame when every frame holds a single paragraph.  Templates
+    with label/value frame clusters (Capitec POP's header and footer) need the
+    frame itself to be addressed.
+    """
+    cell = sh._cell_at(sh.row_at(row)[0], col)
+    frames = cell.findall(f'.//{DR}frame')
+    if frame_index >= len(frames):
+        return False
+    ps = frames[frame_index].findall(f'.//{X}p')
+    if para_index >= len(ps):
+        return False
+    _set_para_text(ps[para_index], text)
+    return True
+
+
 def _set_frame_matching(sh, row, col, pattern, text):
     """Replace the paragraph of the first frame whose text matches `pattern`.
 
@@ -1956,11 +2034,46 @@ def render_mymo(data_file, tpl, v):
         sh.set_cell(11 + i, 5, [v[key]])
     sh.set_cell(6, 5, [f"From: {v['from_date']}"])
     sh.set_cell(7, 5, [f"To: {v['to_date']}"])
-    _set_draw_para(sh, 3, 2, 4, v['statement_date'])
-    # stamp branch (paragraph 2 of the stamp frame) follows the input row
-    branch = (v.get('Branch') or '').strip()
-    if branch:
-        _set_draw_para(sh, 3, 2, 2, branch)
+
+    # Stamp block (top-right): STANDARD BANK / (blank) / Branch / (blank) / Statement Date / Branch Code
+    # Template has this frame on page 1 (row 3, col 2) and page 2 (row 74, col 2).
+    statement_date = str(v.get('statement_date') or v.get('Statement Date') or '').strip()
+    branch = str(v.get('branch') or v.get('Branch') or '').strip()
+    branch_code = str(v.get('branch_code') or v.get('Branch Code') or v.get('BranchCode') or '').strip() or '51001'
+    stamp_rows = []
+    for rr in range(sh._row_spans()[1]):
+        try:
+            cell = sh._cell_at(sh.row_at(rr)[0], 2)
+        except Exception:
+            continue
+        for frame in cell.findall(f'.//{DR}frame'):
+            if 'STANDARD BANK' in sh._frame_plain_text(frame).upper():
+                stamp_rows.append(rr)
+                break
+    # deterministic fallback for known layout
+    if not stamp_rows:
+        stamp_rows = [3, 74]
+    for rr in stamp_rows:
+        cell = sh._cell_at(sh.row_at(rr)[0], 2)
+        for frame in cell.findall(f'.//{DR}frame'):
+            if 'STANDARD BANK' not in sh._frame_plain_text(frame).upper():
+                continue
+            ps = frame.findall(f'.//{X}p')
+            values = ['STANDARD BANK', '', branch, '', statement_date, branch_code]
+            box = frame.find(f'{DR}text-box')
+            if box is None:
+                continue
+            while len(ps) < len(values):
+                import copy as _copy
+                template_p = _copy.deepcopy(ps[-1]) if ps else None
+                if template_p is None:
+                    break
+                box.append(template_p)
+                ps = frame.findall(f'.//{X}p')
+            for i, val in enumerate(values):
+                if i < len(ps):
+                    _set_para_text(ps[i], val)
+
     sh.set_cell(18, 4, [f"Available Balance: {v['available_balance']}"])
 
     total_out = sum(t['amount'] for t in txns if t['direction'] == 'out')
@@ -2224,14 +2337,32 @@ def render_absa_statement(data_file, tpl, v):
 
 # ---------------------------------------------------------------- Capitec POP
 def render_capitec_pop(data_file, tpl, v):
+    """Fill the original Capitec POP template from one guiding input row.
+
+    Cell addresses are zero-based logical row/column indexes:
+      B22 (21, 1) account owner sentence
+      D25 (24, 3) payment date/time
+      D27 (26, 3) beneficiary name
+      D28 (27, 3) amount
+      D29 (28, 3) payment reference
+    Draw frames at R9/C hold the header date; R31/B holds the document number
+    and version line.
+    """
     sh = Sheet(os.path.join(BASE, tpl))
-    acct = v['account']
-    # Update notification details
-    sh.set_cell(13, 0, [f'Please take note that {v["name"]} made a payment'])
-    sh.set_cell(15, 3, [v['print']])
-    sh.set_cell(18, 3, [v['name']])
-    sh.set_cell(19, 3, [v['opening']])
-    sh.set_cell(20, 3, [v['closing']])
+    sh.set_cell(21, 1, [
+        f'Please take note that {v.get("name", "")} made a payment to your account. '
+        'The payment details are as follows:'
+    ])
+    sh.set_cell(24, 3, [v.get('payment_date', '')])
+    sh.set_cell(26, 3, [v.get('beneficiary', '')])
+    sh.set_cell(27, 3, [v.get('amount', '')])
+    sh.set_cell(28, 3, [v.get('payment_reference', '')])
+
+    stamp_date = v.get('date') or (v.get('payment_date') or '').split()[0]
+    _set_frame_para(sh, 8, 2, 1, stamp_date)
+    _set_frame_para(sh, 30, 1, 20, f"/ V1.0 - {stamp_date} (ddmmccyy)")
+    _set_frame_para(sh, 30, 1, 21, v.get('document_number', ''))
+
     path = os.path.join(OUT, output_name(data_file, v))
     _save_workbook(sh, path)
     return path, 0
@@ -2447,9 +2578,25 @@ def render_matric(data_file, tpl, v):
     id_number = (v.get('id_number') or '').strip()
     exam_number = (v.get('exam_number') or '').strip()
     certificate = (v.get('certificate_number') or '').strip()
+    effective_date = (v.get('effective_date') or 'December 2014').strip()
 
-    sh.set_frame_text('Text Frame 24', name)
-    sh.set_frame_text('Text Frame 23', f'Identity number: {id_number}')
+    def _set_text_any(names, text):
+        for nm in names:
+            if sh.find_frame(nm) is not None:
+                sh.set_frame_text(nm, text)
+                return True
+        # fallback: try normalized lookup by suffix number
+        return False
+
+    def _set_paras_any(names, paras):
+        for nm in names:
+            if sh.find_frame(nm) is not None:
+                sh.set_frame_paras(nm, paras)
+                return True
+        return False
+
+    _set_text_any(['Text Frame 24', 'Text_20_Frame_20_24'], name)
+    _set_text_any(['Text Frame 23', 'Text_20_Frame_20_23'], f'Identity number: {id_number}')
     # Subject/mark frames follow the visual row order of the certificate,
     # which is not numeric (row 34 holds frames 4 and 2).
     subject_frames = ['Text Frame 1', 'Text Frame 3', 'Text Frame 4',
@@ -2461,15 +2608,18 @@ def render_matric(data_file, tpl, v):
         subject = (v.get(f'subject_{slot}') or '').strip()
         percent = (v.get(f'percentage_{slot}') or '').strip()
         level = (v.get(f'level_{slot}') or '').strip()
-        sh.set_frame_text(subject_frame, subject)
+        _set_text_any([subject_frame, subject_frame.replace('Text Frame ', 'Text_20_Frame_20_')], subject)
         # The template separates the percentage and level with tab stops.
-        sh.set_frame_text(mark_frame,
-                          f'{percent}\t\t\t{level}' if percent or level else '')
-    sh.set_frame_text('Text Frame 22', certificate)
-    sh.set_frame_text('Text Frame 21', exam_number)
+        _set_text_any([mark_frame, mark_frame.replace('Text Frame ', 'Text_20_Frame_20_')],
+                      f'{percent}\t\t\t{level}' if percent or level else '')
+    _set_text_any(['Text Frame 22', 'Text_20_Frame_20_22'], certificate)
+    _set_text_any(['Text Frame 21', 'Text_20_Frame_20_21'], exam_number)
+    # Keep the signature spacing below the effective-date line.
+    _set_paras_any(['Text Frame 18', 'Text_20_Frame_20_18'],
+                   [f'With effect from {effective_date}', '', '', ''])
     # The template's seventh subject row is a row of asterisks.
     for frame in ('Text Frame 14', 'Text Frame 15', 'Text Frame 16'):
-        sh.set_frame_text(frame, '')
+        _set_text_any([frame, frame.replace('Text Frame ', 'Text_20_Frame_20_')], '')
 
     suffix = safe_name(exam_number) or safe_name(certificate) or 'exam'
     path = os.path.join(OUT, f'Matric Certificate - {safe_name(name)} ({suffix}).ods')

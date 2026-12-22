@@ -29,6 +29,7 @@ import random
 import re
 import stat
 import sys
+import uuid
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
@@ -85,6 +86,10 @@ CAPITEC_MERCHANTS = [
 ]
 CAPITEC_MERCHANT_DETAIL = dict(CAPITEC_MERCHANTS)
 CAPITEC_MERCHANT_NAMES = [m for m, _ in CAPITEC_MERCHANTS]
+
+# Four-line stamp that must be visible on every rendered page.
+CAPITEC_PRINT_STAMP = ("Capitec Bank\n29/09/2026 20:58\n"
+                       "Branch: 470010\nDevice: 9003")
 
 
 # --------------------------------------------------------------------- money
@@ -800,6 +805,7 @@ def process_nedbank(rows: list[list[str]]):
     out_rows, ledger_rows, summary = [], [], []
     n_max = 0
     derived_keys = ["account_name", "statement_period", "statement_date",
+                    "statement_date_iso",
                     "statement_frequency", "account_type", "opening_balance",
                     "closing_balance", "total_funds_received",
                     "total_funds_used", "charges_electronic",
@@ -816,7 +822,9 @@ def process_nedbank(rows: list[list[str]]):
         name, acct = d["Name"], d["Account"]
         rng = random.Random(f"nedbank:{acct}:{name}")
         p_start, p_end = parse_period_range(d["Statement Period"])
-        stmt_date = parse_dmy(d["Statement Date"])
+        stmt_date = parse_dmy(d.get("Statement Date") or d.get("Statement date") or "")
+        if not stmt_date:
+            stmt_date = p_end
         opening = parse_money(d["Opening"])
         closing = parse_money(d["Closing"])
 
@@ -889,7 +897,8 @@ def process_nedbank(rows: list[list[str]]):
         derived = {
             "account_name": name,
             "statement_period": d["Statement Period"],
-            "statement_date": d["Statement Date"],
+            "statement_date": dmy(stmt_date),
+            "statement_date_iso": stmt_date.isoformat(),
             "statement_frequency": "Monthly",
             "account_type": "Current account",
             "opening_balance": fmt_r(opening),
@@ -1008,7 +1017,7 @@ def process_capitec(rows: list[list[str]]):
     out_rows, ledger_rows, summary = [], [], []
     n_max = 0
     derived_keys = ["account_name", "from_date", "to_date", "print_date",
-                    "opening_balance", "closing_balance", "available_balance",
+                    "print_stamp", "opening_balance", "closing_balance", "available_balance",
                     "interest_received", "total_fees",
                     "money_in_summary", "money_out_summary", "fee_summary",
                     "spending_summary", "scheduled_payments",
@@ -1018,10 +1027,16 @@ def process_capitec(rows: list[list[str]]):
         name, acct = d["Name"], d["Account"]
         rng = random.Random(f"capitec:{acct}:{name}")
         p_start, p_end = parse_dmy(d["From"]), parse_dmy(d["To"])
-        print_date = d.get("Print") or dmy(p_end + timedelta(days=7))
+        # Print stamp is a fixed release requirement; the guiding file still
+        # supplies the statement dates and balances.
+        print_date = "29/09/2026 20:58"
+        print_stamp = CAPITEC_PRINT_STAMP
         months = max(1, (p_end.year - p_start.year) * 12
                      + p_end.month - p_start.month)
-        opening = rng.randint(50000_00, 900000_00)  # R500 - R9 000
+        # Opening and closing balances come strictly from the guiding input.
+        data_opening = parse_money(d.get("Opening Balance", "0"))
+        data_closing = parse_money(d.get("Closing Balance", "0"))
+        opening = data_opening
 
         fee_names = ["Monthly Account Admin Fee"] * months + [
             "Card Purchase Insufficient Funds Fee",
@@ -1041,17 +1056,14 @@ def process_capitec(rows: list[list[str]]):
 
         # Interest earned in the period, roughly a monthly credit at a
         # realistic rate on the opening balance (not a token few cents).
-        interest = max(1, int(opening * rng.uniform(0.05, 0.08) / 12))
+        interest = max(1, int(abs(opening) * rng.uniform(0.05, 0.08) / 12)) if opening else 1
 
         def cap_credit(rng_):
             desc, cat = capitec_credit_fn(rng_)
             return desc, cat
 
         # Size the layout from the row's own period and balance movement, not
-        # from a random pick.  The generated opening balance is independent of
-        # this sizing decision.
-        data_opening = parse_money(d.get("Opening Balance", "0"))
-        data_closing = parse_money(d.get("Closing Balance", "0"))
+        # from a random pick.
         variant, slot_rows = bankspec.select_variant(
             'Capitec', (p_end - p_start).days + 1,
             data_closing - data_opening, data_opening)
@@ -1059,7 +1071,7 @@ def process_capitec(rows: list[list[str]]):
         # also has a slot for.
         n_ledger = max(4, len(slot_rows) - 1)
         builder = LedgerBuilder(
-            rng, opening=opening, closing=None, start=p_start, end=p_end,
+            rng, opening=opening, closing=data_closing, start=p_start, end=p_end,
             n=n_ledger, fee_rows=fee_rows, credit_fn=lambda r_: cap_credit(r_)[0],
             debit_fn=lambda r_: (lambda dd: (dd[0], dd[1]))(capitec_debit_fn(r_)),
             interest=interest)
@@ -1071,7 +1083,7 @@ def process_capitec(rows: list[list[str]]):
                 break
             builder.rng = random.Random(f"capitec:{acct}:retry{attempt}")
             builder.fee_rows = fee_rows
-            builder.closing = None
+            builder.closing = data_closing
         assert txns, f"Capitec ledger failed for {acct}"
         closing = builder.closing
 
@@ -1143,6 +1155,7 @@ def process_capitec(rows: list[list[str]]):
             "from_date": dmy(p_start),
             "to_date": dmy(p_end),
             "print_date": print_date,
+            "print_stamp": print_stamp,
             "opening_balance": fmt_r(opening),
             "closing_balance": fmt_r(closing),
             "available_balance": fmt_r(closing),
@@ -1288,8 +1301,8 @@ def _process_gotyme_legacy(rows: list[list[str]]):
         acct = str(d["Account Number"]).strip()
         rng = random.Random(f"gotyme:{acct}:{name}")
         p_start, p_end = parse_period_gotyme(d.get("Period", ""))
-        opening = int(round(float(d.get("Opening Balance (R)", 0) or 0) * 100))
-        closing = int(round(float(d.get("Closing Balance (R)", 0) or 0) * 100))
+        opening = parse_money(d.get("Opening Balance (R)", 0))
+        closing = parse_money(d.get("Closing Balance (R)", 0))
         fee_rows = gotyme_fee_rows(rng)
         n = bankspec.GOTYME_TXN_SLOTS
         builder = LedgerBuilder(
@@ -1653,8 +1666,10 @@ def process_gotyme(rows: list[list[str]]):
         acct = str(d["Account Number"]).strip()
         rng = random.Random(f"gotyme:{acct}:{name}")
         p_start, p_end = parse_period_gotyme(d.get("Period", ""))
-        opening = int(round(float(d.get("Opening Balance (R)", 0) or 0) * 100))
-        closing = int(round(float(d.get("Closing Balance (R)", 0) or 0) * 100))
+        # Guiding files carry formatted currency strings ("R 4,222.00").
+        # parse_money() is the single parser used across all families.
+        opening = parse_money(d.get("Opening Balance (R)", 0))
+        closing = parse_money(d.get("Closing Balance (R)", 0))
         variant, slot_rows = bankspec.select_variant(
             'GoTyme', (p_end - p_start).days + 1, closing - opening, opening)
         n = len(slot_rows)
@@ -1809,12 +1824,17 @@ def process_mymo(rows: list[list[str]]):
         addr += [""] * (5 - len(addr))
         if not addr[4]:
             addr[4] = "ZA"
+        branch = str(d.get("Branch") or d.get("Branch Name") or "").strip()
+        branch_code = str(d.get("Branch Code") or d.get("BranchCode") or d.get("Branch code") or "51001").strip()
+        if not branch_code:
+            branch_code = "51001"
+        stmt_date_raw = str(d.get("Statement Date") or "").strip()
         derived = {
             "account_name": name,
             "account_number": acct,
             "to_date": fmt_dmy_short(p_end),
             "from_date": fmt_dmy_short(p_start),
-            "statement_date": fmt_dmy_short(stmt_date),
+            "statement_date": stmt_date_raw or fmt_dmy_short(stmt_date),
             "opening_balance": f"-R{abs(opening)/100:.2f}" if opening < 0 else f"R{opening/100:.2f}",
             "closing_balance": f"-R{abs(closing)/100:.2f}" if closing < 0 else f"R{closing/100:.2f}",
             "address1": addr[0],
@@ -1822,6 +1842,8 @@ def process_mymo(rows: list[list[str]]):
             "address3": addr[2],
             "address4": addr[3],
             "address5": addr[4],
+            "branch": branch,
+            "branch_code": branch_code,
             "product": "MYMOACC",
             "available_balance": f"-R{abs(closing)/100:.2f}" if closing < 0 else f"R{closing/100:.2f}",
             "n_transactions": str(n),
@@ -2410,24 +2432,49 @@ def process_absa_statement(rows: list[list[str]]):
 
 
 def process_capitec_pop(rows: list[list[str]]):
+    """One payment-notification document per guiding input row.
+
+    Every value that appears in the original template is taken from the input:
+    the account owner (Name) in B22, the payment date/time in D25, the
+    beneficiary in D27, the amount in D28 and the payment reference in D29.
+    The header date, document number and version stamp are derived from the
+    same row so documents stay deterministic.
+    """
     hdr, body = rows[0], [r for r in rows[1:] if any(r)]
     out_rows, ledger_rows, summary = [], [], []
-    derived_keys = ["name", "address", "account", "from", "to", "print",
-                    "opening", "closing"]
+    derived_keys = [
+        "name", "address", "account", "from", "to", "print", "opening",
+        "payment_date", "date", "beneficiary", "amount", "payment_reference",
+        "document_number", "version",
+    ]
     for idx, r in enumerate(body, 1):
         d = dict(zip(hdr, r))
+        name = (d.get("Name") or "").strip()
+        account = (d.get("Account") or "").strip()
+        payment_date = (d.get("Payment Date") or "").strip()
+        date_part = payment_date.split()[0] if payment_date else ""
+        beneficiary = (d.get("Beneficiary name") or "").strip()
+        amount = (d.get("Amount") or "").strip()
+        reference = (d.get("Payment reference") or "").strip()
+        seed = f"capitec-pop:{account}:{name}:{payment_date}:{reference}:{beneficiary}"
         derived = {
-            "name": d.get("Name", ""),
-            "address": d.get("Address", ""),
-            "account": d.get("Account", ""),
-            "from": d.get("From", ""),
-            "to": d.get("To", ""),
-            "print": d.get("Print", ""),
-            "opening": d.get("Opening Balance", ""),
-            "closing": d.get("Closing Balance", ""),
+            "name": name,
+            "address": (d.get("Address") or "").strip(),
+            "account": account,
+            "from": (d.get("From") or "").strip(),
+            "to": (d.get("To") or "").strip(),
+            "print": (d.get("Print") or "").strip(),
+            "opening": (d.get("Opening Balance") or "").strip(),
+            "payment_date": payment_date,
+            "date": date_part,
+            "beneficiary": beneficiary,
+            "amount": amount,
+            "payment_reference": reference,
+            "document_number": str(uuid.uuid5(uuid.NAMESPACE_DNS, seed)),
+            "version": f"V1.0 - {date_part} (ddmmccyy)",
         }
         out_rows.append([d.get(h, "") for h in hdr] + list(derived.values()))
-        summary.append([d.get("Name", ""), "", "", "", "", "", "", "", "", "", "0", "PASS"])
+        summary.append([name, account, "", "", "", "", "", "", "", "", "0", "PASS"])
     headers = hdr + derived_keys
     return headers, out_rows, ledger_rows, summary
 
@@ -2615,7 +2662,7 @@ def process_matric(rows: list[list[str]]):
     hdr, body = rows[0], [r for r in rows[1:] if any(r)]
     out_rows, ledger_rows, summary = [], [], []
     derived_keys = ["learner_name", "id_number", "exam_number",
-                    "certificate_number"]
+                    "certificate_number", "effective_date"]
     for i in range(1, 7):
         derived_keys += [f"subject_{i}", f"percentage_{i}", f"level_{i}"]
     derived_keys.append("template_variant")
@@ -2627,6 +2674,7 @@ def process_matric(rows: list[list[str]]):
             "id_number": _format_sa_id(d.get("ID Number", "")),
             "exam_number": (d.get("Exam Number") or "").strip(),
             "certificate_number": (d.get("Certificate Number") or "").strip(),
+            "effective_date": (d.get("Effective Date") or "December 2014").strip(),
         }
         for i in range(1, 7):
             subject = (d.get(f"Subject {i}") or "").strip()
@@ -2719,6 +2767,19 @@ def main():
             print(f"  !! missing {src}")
             failures.append(f"{bank}: missing {src}")
             continue
+        srcp = Path(src)
+        out = str(srcp.with_name(POPULATED_NAME.get(
+            fname, srcp.stem + " (populated).ods")))
+        # A previous run's populated workbook must never survive a failed run:
+        # renderers treat it as the authoritative row set.  Remove it up front,
+        # then only write the new file once every row has been processed.
+        try:
+            _clear_readonly(Path(out))
+            Path(out).unlink(missing_ok=True)
+        except OSError as exc:
+            print(f"  !! {bank}: could not clear stale {os.path.basename(out)}: {exc}")
+            failures.append(f"{bank}: could not clear stale output: {exc}")
+            continue
         try:
             rows = read_rows(src)
             headers, out_rows, ledger_rows, summary = proc(rows)
@@ -2737,9 +2798,6 @@ def main():
             for s in summary:
                 if s and s[-1] == "FAIL" and s[10].isdigit():
                     raise AssertionError(f"{bank}: reconciliation FAIL {s}")
-            srcp = Path(src)
-            out = str(srcp.with_name(POPULATED_NAME.get(
-                fname, srcp.stem + " (populated).ods")))
             write_ods(out, {
                 "Variables": (headers, out_rows),
                 "Transactions": (LEDGER_HDR, ledger_rows),

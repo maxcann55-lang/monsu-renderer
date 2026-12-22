@@ -500,6 +500,20 @@ def run_generation(
     try:
         _log(log, "Running generate_transactions")
         generation_failures = list(gt.main() or [])
+        # A failed family leaves its previous populated workbook on disk.  Never
+        # use that stale row set as an allowlist, or the renderer will happily
+        # regenerate old documents for a family whose generation just failed.
+        failed_banks = {str(item).split(":", 1)[0].strip()
+                        for item in generation_failures}
+        if failed_banks:
+            failed_populated = {
+                entry[1] for name, entry in BANKS.items()
+                if BANK_FAMILY.get(name, name) in failed_banks
+            }
+            populated_files = [p for p in populated_files
+                               if p not in failed_populated]
+            _log(log, "Excluding stale output for failed bank(s): "
+                      + ", ".join(sorted(failed_banks)))
         allowed = _document_names_from_populated(rs, populated_files)
         rs.ALLOWED_OUTPUTS = allowed
         _log(log, f"Input file contains {len(allowed)} document(s); generating only those rows")
