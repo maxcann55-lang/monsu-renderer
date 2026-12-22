@@ -2358,7 +2358,8 @@ def render_capitec_pop(data_file, tpl, v):
     sh.set_cell(27, 3, [v.get('amount', '')])
     sh.set_cell(28, 3, [v.get('payment_reference', '')])
 
-    stamp_date = v.get('date') or (v.get('payment_date') or '').split()[0]
+    payment_parts = (v.get('payment_date') or '').strip().split()
+    stamp_date = v.get('date') or (payment_parts[0] if payment_parts else '')
     _set_frame_para(sh, 8, 2, 1, stamp_date)
     _set_frame_para(sh, 30, 1, 20, f"/ V1.0 - {stamp_date} (ddmmccyy)")
     _set_frame_para(sh, 30, 1, 21, v.get('document_number', ''))
